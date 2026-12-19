@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <!-- บรรทัดนี้ทำให้หน้าเว็บพอดีกับจอมือถือ -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>จีบพี่ได้มั้ยครับ</title>
+
+  <style>
+    /* body = พื้นที่ทั้งหน้าเว็บ */
+    body {
+      margin: 0;                  /* ลบขอบขาวที่เบราว์เซอร์ใส่มาให้ */
+      height: 100vh;              /* สูงเต็มจอ (vh = % ของความสูงจอ) */
+      display: flex;              /* flex = เครื่องมือจัดของในกล่อง */
+      flex-direction: column;     /* เรียงของจากบนลงล่าง */
+      justify-content: center;    /* จัดกึ่งกลางแนวตั้ง */
+      align-items: center;        /* จัดกึ่งกลางแนวนอน */
+      /* [แก้ใหม่ — พื้นหลัง] ซ้อน 2 ชั้น: จุดสีขาวโปร่งๆ (polka dot) ทับบนสีไล่ชมพู→ม่วงอ่อน */
+      background:
+        radial-gradient(circle, rgba(255, 255, 255, 0.7) 2px, transparent 3px) 0 0 / 28px 28px,
+        linear-gradient(160deg, #ffe3ec 0%, #ffd1e3 50%, #e9d8fd 100%);
+      font-family: sans-serif;    /* ชนิดตัวอักษร */
+    }
+
+    /* [เพิ่มใหม่ — พื้นหลัง] .bg = ชั้นตกแต่งที่อยู่หลังการ์ด (หัวใจ ดอกไม้ ลอยขึ้น) */
+    .bg {
+      position: fixed;            /* ตรึงไว้กับหน้าจอ ไม่ดันของอื่น */
+      inset: 0;                   /* ยืดเต็มจอทั้ง 4 ด้าน (บน ขวา ล่าง ซ้าย = 0) */
+      overflow: hidden;           /* ของที่ลอยออกนอกจอให้ถูกตัด */
+      pointer-events: none;       /* ให้กดทะลุชั้นนี้ไปโดนปุ่มข้างหน้าได้ */
+      z-index: 0;                 /* ชั้นล่างสุด */
+    }
+
+    .bg span {
+      position: absolute;         /* วางตำแหน่งแต่ละตัวอิสระ */
+      bottom: -10vh;              /* เริ่มต้นใต้ขอบจอล่างนิดหน่อย */
+      opacity: 0;                 /* ตอนยังไม่เริ่มลอยให้ล่องหน */
+      animation: floatUp linear infinite;  /* เล่นอนิเมชัน floatUp วนไม่รู้จบ */
+      /* ขนาด ตำแหน่งซ้าย ความเร็ว และเวลาหน่วง ตั้งแยกแต่ละตัวใน HTML (style="...") */
+    }
+
+    /* @keyframes = สคริปต์การเคลื่อนไหว: 0% คือจุดเริ่ม 100% คือจุดจบ */
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(0deg);        opacity: 0; }
+      10%  { opacity: 0.8; }      /* ค่อยๆ ชัดขึ้น */
+      90%  { opacity: 0.8; }
+      100% { transform: translateY(-115vh) rotate(25deg);  opacity: 0; }  /* ลอยพ้นจอ แล้วจางหาย */
+    }
+
+    /* คนที่ตั้งค่ามือถือให้ลดการเคลื่อนไหว จะไม่เห็นของลอย */
+    @media (prefers-reduced-motion: reduce) {
+      .bg span { animation: none; }
+    }
+
+    /* container = กรอบการ์ดที่ครอบข้อความกับปุ่มทั้งหมด */
+    .container {
+      position: relative;         /* [เพิ่มใหม่] ต้องมี position ก่อน z-index ถึงจะทำงาน */
+      z-index: 1;                 /* [เพิ่มใหม่] ให้การ์ดอยู่หน้าชั้นตกแต่ง */
+      background: white;          /* พื้นการ์ดสีขาว */
+      padding: 40px 30px;         /* ระยะห่างจากขอบการ์ดเข้ามาถึงข้างใน */
+      border-radius: 24px;        /* มุมมน */
+      box-shadow: 0 8px 24px rgba(214, 51, 108, 0.25);  /* เงาใต้การ์ด */
+      text-align: center;         /* จัดข้อความกลางการ์ด */
+      max-width: 85%;             /* ไม่ให้กว้างเกินจอมือถือ */
+    }
+
+    h1 {
+      color: #d6336c;             /* สีตัวอักษร */
+      font-size: 2rem;            /* ขนาดตัวอักษร */
+      margin: 0 0 30px 0;         /* ระยะห่าง: บน ขวา ล่าง ซ้าย */
+    }
+
+    /* .buttons = แถวที่ใส่ปุ่มทั้งสอง กว้างคงที่ ปุ่มจะแบ่งพื้นที่กันเอง */
+    .buttons {
+      display: flex;              /* เรียงปุ่มเป็นแถวเดียว */
+      gap: 10px;                  /* ช่องว่างระหว่างปุ่ม */
+      width: min(340px, 70vw);    /* กว้างไม่เกิน 340px และไม่เกิน 70% ของจอ */
+    }
+
+    /* สไตล์ปุ่มทั้งสองปุ่ม */
+    button {
+      flex: 1 1 0;                /* เริ่มต้นแบ่งพื้นที่เท่าๆ กัน (ตัวเลขตัวแรก = ส่วนแบ่ง) */
+      min-width: 0;               /* ยอมให้ปุ่มแคบลงได้ */
+      overflow: hidden;           /* ข้อความที่ล้นปุ่มให้ตัดทิ้ง */
+      white-space: nowrap;        /* ห้ามตัดบรรทัด */
+      text-overflow: ellipsis;    /* ถ้าถูกตัดให้ขึ้น ... แทน */
+      font-size: 1.2rem;
+      padding: 12px 10px;         /* ระยะห่างระหว่างตัวหนังสือกับขอบปุ่ม */
+      border: none;               /* เอาเส้นขอบเดิมออก */
+      border-radius: 999px;       /* ขอบมน */
+      cursor: pointer;            /* เมาส์เป็นรูปมือตอนชี้ */
+      transition: flex-grow 0.3s; /* ให้ขนาดค่อยๆ เปลี่ยน ไม่ใช่วูบเดียว */
+    }
+
+    #yes {
+      background: #d6336c;
+      color: white;
+    }
+
+    #no {
+      background: #adb5bd;
+      color: white;
+    }
+
+    /* กรอบคำตอบ (ตอนกด "ได้") */
+    #answer p {
+      color: #868e96;
+      margin: 20px 0 0 0;
+    }
+
+    #sticker {
+      max-width: 260px;           /* [แก้ใหม่] รูปสติกเกอร์ใหญ่ขึ้น (เดิม 200px) */
+      max-height: 260px;
+    }
+
+    .big-emoji {
+      font-size: 4rem;            /* อีโมจิตัวใหญ่ */
+    }
+
+    /* [เพิ่มใหม่] gif ที่อยู่เหนือข้อความในการ์ดคำถาม */
+    #questionGif {
+      display: block;             /* ให้รูปอยู่บรรทัดของตัวเอง */
+      height: 180px;              /* สูงคงที่ การ์ดจะได้ไม่กระโดดตอนเปลี่ยนรูป */
+      max-width: 100%;            /* ไม่ให้กว้างเกินการ์ด */
+      object-fit: contain;        /* ย่อรูปให้พอดีโดยไม่ยืด */
+      margin: 0 auto 20px auto;   /* จัดกลาง และเว้นระยะด้านล่าง */
+    }
+
+    /* [เพิ่มใหม่ — ป๊อปอัพ] overlay = ฉากหรี่แสงเต็มจอ ที่มีป๊อปอัพอยู่กึ่งกลาง */
+    .overlay {
+      position: fixed;            /* ตรึงเต็มจอ ทับทุกอย่าง */
+      inset: 0;
+      z-index: 10;                /* อยู่หน้าสุด (สูงกว่าการ์ดและของลอย) */
+      display: flex;              /* ใช้ flex จัดป๊อปอัพให้อยู่กึ่งกลาง */
+      justify-content: center;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.45);   /* สีดำโปร่งๆ ให้ฉากหลังหรี่ลง */
+      animation: fadeIn 0.3s;     /* ฉากหรี่แสงค่อยๆ ปรากฏ */
+    }
+
+    /* .popup = ตัวป๊อปอัพ เด้งขยายขึ้นมา */
+    .popup {
+      /* [แก้ใหม่] ขนาดป๊อปอัพ: ปรับ 2 ค่านี้ถ้าอยากใหญ่/เล็กกว่านี้ */
+      width: min(460px, 90vw);        /* กว้างไม่เกิน 460px และไม่เกิน 90% ของจอ */
+      min-height: min(480px, 85vh);   /* สูงอย่างน้อย 480px (ไม่เกิน 85% ของจอ) ให้ใหญ่กว่าการ์ดข้างหลัง */
+      max-width: none;                /* ยกเลิก max-width: 85% ที่มากับ .container */
+      box-sizing: border-box;         /* ให้ width นับรวม padding ด้วย (ไม่งั้นจะกว้างเกินจอ) */
+      display: flex;                  /* จัดของข้างในให้อยู่กลางการ์ด */
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);  /* เส้นโค้งนี้ทำให้ขยายเกินนิดแล้วเด้งกลับ */
+    }
+
+    .popup h1 {
+      font-size: 2.2rem;              /* [แก้ใหม่] หัวข้อในป๊อปอัพใหญ่ขึ้น */
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.5); opacity: 0; }   /* เริ่มเล็กและจาง */
+      to   { transform: scale(1);   opacity: 1; }   /* จบที่ขนาดจริง */
+    }
+
+    /* [เพิ่มใหม่ — confetti] ชั้นที่เอาไว้ปล่อยกระดาษสีโปรยลงมา อยู่หน้าสุดทับป๊อปอัพ */
+    .confetti-layer {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;       /* กดทะลุได้ */
+      z-index: 20;                /* สูงกว่า overlay (10) */
+    }
+
+    .confetti {
+      position: absolute;
+      top: -5vh;                  /* เริ่มเหนือขอบจอบนนิดหน่อย */
+      animation: confettiFall linear forwards;  /* ระยะเวลา/หน่วง ตั้งจาก JavaScript แต่ละชิ้น */
+    }
+
+    @keyframes confettiFall {
+      0%   { transform: translate(0, 0) rotate(0deg); }
+      /* --drift คือระยะแกว่งไปซ้าย/ขวา สุ่มจาก JavaScript ชิ้นละค่า */
+      100% { transform: translate(var(--drift), 110vh) rotate(720deg); }
+    }
+
+    /* คลาสสำหรับซ่อนของ (ต้องอยู่ท้ายสุด จะได้ชนะกฎอื่น) */
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- [เพิ่มใหม่ — พื้นหลัง] ชั้นตกแต่ง: แต่ละ span คือของลอย 1 ชิ้น
+       left = ตำแหน่งแนวนอน / font-size = ขนาด / animation-duration = ลอยช้า-เร็ว / animation-delay = รอก่อนเริ่มกี่วินาที -->
+  <div class="bg" aria-hidden="true">
+    <span style="left: 6%;  font-size: 22px; animation-duration: 11s; animation-delay: 0s;">💗</span>
+    <span style="left: 16%; font-size: 30px; animation-duration: 14s; animation-delay: 3s;">🌸</span>
+    <span style="left: 27%; font-size: 18px; animation-duration: 10s; animation-delay: 6s;">✨</span>
+    <span style="left: 38%; font-size: 26px; animation-duration: 13s; animation-delay: 1s;">💕</span>
+    <span style="left: 49%; font-size: 20px; animation-duration: 12s; animation-delay: 8s;">🐾</span>
+    <span style="left: 58%; font-size: 32px; animation-duration: 15s; animation-delay: 4s;">💗</span>
+    <span style="left: 68%; font-size: 20px; animation-duration: 11s; animation-delay: 9s;">✨</span>
+    <span style="left: 77%; font-size: 28px; animation-duration: 13s; animation-delay: 2s;">🌸</span>
+    <span style="left: 87%; font-size: 22px; animation-duration: 10s; animation-delay: 7s;">💕</span>
+    <span style="left: 94%; font-size: 26px; animation-duration: 14s; animation-delay: 5s;">🐾</span>
+  </div>
+
+  <!-- การ์ดที่ 1: คำถาม -->
+  <div class="container" id="question">
+    <!-- [เพิ่มใหม่] gif เหนือข้อความ (ไฟล์จริงถูกตั้งจากตาราง stages ใน JavaScript) -->
+    <img id="questionGif" alt="" onerror="this.style.display='none'">
+
+    <h1>จีบพี่ได้มั้ย 💕</h1>
+
+    <div class="buttons">
+      <button id="yes">ได้</button>
+      <button id="no">ไม่ได้</button>
+    </div>
+  </div>
+
+  <!-- [แก้ใหม่ — ป๊อปอัพ] คำตอบ: overlay หรี่แสงเต็มจอ + การ์ดป๊อปอัพข้างใน (ซ่อนไว้ก่อน จนกว่าจะกด "ได้") -->
+  <div class="overlay hidden" id="answer">
+    <div class="container popup">
+      <!-- สติกเกอร์: วางไฟล์ sticker.png ไว้โฟลเดอร์เดียวกับไฟล์นี้ ถ้าไม่มีไฟล์จะไม่แสดงอะไร -->
+      <img id="sticker" src="cutecat.gif" alt="" onerror="this.style.display='none'">
+      <h1>เย้! ดีใจมากๆเลยยยยย 💕</h1>
+      <p>แคปภาพหน้าจอนี้เพื่อเป็นหลักฐานว่าคุณกำลังโดนจีบอยู่! </p>
+    </div>
+  </div>
+
+  <!-- [เพิ่มใหม่ — เพลง] ไฟล์เพลง (วางไว้โฟลเดอร์เดียวกับ index.html แล้วแก้ชื่อใน src ให้ตรง)
+       loop = เล่นวนซ้ำ / preload="auto" = โหลดรอไว้ก่อน พอกด "ได้" จะได้เล่นทันที -->
+  <audio id="bgm" src="song.mp3" loop preload="auto"></audio>
+
+  <!-- [เพิ่มใหม่ — confetti] ชั้นปล่อยกระดาษสี (JavaScript จะสร้างชิ้นใส่ในนี้) -->
+  <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+  <script>
+    // ตารางแต่ละรอบ: ข้อความบนปุ่ม "ไม่ได้", ส่วนแบ่งความกว้างของแต่ละปุ่ม และ gif
+    // (noGrow น้อยลง = ปุ่มไม่ได้แคบลง / yesGrow มากขึ้น = ปุ่มได้กว้างขึ้น)
+    // [เพิ่มใหม่] gif = ชื่อไฟล์ gif ที่จะโชว์ในรอบนั้น  ** แก้ชื่อไฟล์ที่ตรงนี้ที่เดียว **
+    const stages = [
+      { text: 'ไม่ได้',        noGrow: 1,   yesGrow: 1,   gif: 'hopecat.gif' },  // รอบแรก = ตอนเปิดหน้า
+      { text: 'คิดดีๆก่อนนะ',  noGrow: 0.9, yesGrow: 1.6, gif: 'pleasecat.gif' },  // หลังกด "ไม่ได้"
+      { text: 'แน่ใจเหรออ',    noGrow: 0.7, yesGrow: 2.4, gif: 'catt.gif' },  // หลังกด "คิดดีๆก่อนนะ" (กลับรูปเดิม)
+      { text: 'ห้ามกดปุ่มนี้',  noGrow: 0.5, yesGrow: 3.5, gif: 'sadcat2.gif' }   // หลังกด "แน่ใจเหรออ"
+    ];
+
+    // step = ตอนนี้อยู่รอบที่เท่าไหร่ (นับจาก 0)
+    let step = 0;
+
+    // หาปุ่มทั้งสองมาเก็บไว้ในตัวแปร
+    const noBtn = document.getElementById('no');
+    const yesBtn = document.getElementById('yes');
+    const finalGif = 'nahhcat.gif';   // gif ตอนกด "ห้ามกดปุ่มนี้" แล้ว
+
+    // [เพิ่มใหม่] หา gif ในการ์ดคำถาม และสร้างฟังก์ชันเปลี่ยนรูป
+    const questionGif = document.getElementById('questionGif');
+
+    function showGif(fileName) {
+      questionGif.style.display = 'block';  // เผื่อรูปก่อนหน้าโหลดไม่ได้แล้วถูกซ่อนไว้
+      questionGif.src = fileName;           // สั่งเปลี่ยนไฟล์รูป
+    }
+
+    // [เพิ่มใหม่] ตอนเปิดหน้า ให้โชว์ gif ของรอบแรก
+    showGif(stages[0].gif);
+
+    // ฟังก์ชันที่ทำงานทุกครั้งที่กด "ไม่ได้"
+    function onNoClick() {
+      step = step + 1;
+
+      if (step < stages.length) {
+        // ยังไม่ถึงรอบสุดท้าย: เปลี่ยนข้อความ และปรับขนาดปุ่มตามตาราง
+        const stage = stages[step];
+        noBtn.textContent = stage.text;
+        noBtn.style.flexGrow = stage.noGrow;
+        yesBtn.style.flexGrow = stage.yesGrow;
+        showGif(stage.gif);                 // [เพิ่มใหม่] เปลี่ยน gif ตามรอบ
+      } else {
+        // กดเกินตาราง: ซ่อนปุ่ม "ไม่ได้" ปุ่ม "ได้" เลยกินที่ทั้งแถว
+        noBtn.style.display = 'none';
+        yesBtn.style.flexGrow = 1;
+        showGif(finalGif); 
+      }
+    }
+
+    // ดักฟัง: พอปุ่ม "ไม่ได้" ถูกกด (หรือแตะ) ให้เรียก onNoClick
+    noBtn.addEventListener('click', onNoClick);
+
+    // ---- [เพิ่มใหม่ — confetti] ----
+    const bgm = document.getElementById('bgm');
+    const confettiLayer = document.getElementById('confettiLayer');
+    const confettiColors = ['#d6336c', '#ff8fab', '#ffd166', '#74c0fc', '#b197fc', '#8ce99a'];
+
+    // ปล่อยกระดาษสีโปรยลงมา count ชิ้น
+    function launchConfetti(count) {
+      // ถ้าเครื่องตั้งค่าลดการเคลื่อนไหวไว้ ไม่ต้องปล่อย
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
+
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');   // สร้างกระดาษ 1 ชิ้น
+        piece.className = 'confetti';
+
+        // สุ่มตำแหน่ง ขนาด สี ความเร็ว ให้แต่ละชิ้นไม่เหมือนกัน
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.width = 6 + Math.random() * 8 + 'px';
+        piece.style.height = 8 + Math.random() * 10 + 'px';
+        piece.style.background = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+        piece.style.animationDuration = 2.5 + Math.random() * 2.5 + 's';   // ร่วงนาน 2.5-5 วินาที
+        piece.style.animationDelay = Math.random() * 1 + 's';              // รอก่อนเริ่มร่วง 0-1 วินาที
+        piece.style.setProperty('--drift', (Math.random() * 160 - 80) + 'px');  // แกว่งซ้ายขวา -80 ถึง +80px
+
+        if (Math.random() < 0.3) {
+          piece.style.borderRadius = '50%';   // 30% ของชิ้นเป็นวงกลม
+        }
+
+        // ร่วงจบแล้วลบทิ้ง ไม่ให้เศษค้างในหน้าเว็บ
+        piece.addEventListener('animationend', function () {
+          piece.remove();
+        });
+
+        confettiLayer.appendChild(piece);     // เอาชิ้นนี้ใส่ลงหน้าเว็บ
+      }
+    }
+
+    // ---- ขั้น 3: กด "ได้" ----
+    const questionBox = document.getElementById('question');
+    const answerBox = document.getElementById('answer');
+
+    yesBtn.addEventListener('click', function () {
+      // questionBox.classList.add('hidden');   // เอา // หน้าบรรทัดนี้ออก ถ้าอยากให้การ์ดคำถามหายไปเลย
+      answerBox.classList.remove('hidden');     // โชว์ป๊อปอัพ (การ์ดคำถามค้างอยู่ข้างหลัง ถูกหรี่แสง)
+
+      // [เพิ่มใหม่] เพลง: เล่นได้เพราะเกิดจากการกดของผู้ใช้ (เบราว์เซอร์อนุญาต)
+      bgm.volume = 0.5;                         // ระดับเสียง 0-1 (ตั้งไว้ครึ่งเดียว กันตกใจ)
+      bgm.play().catch(function () {});         // ถ้าไม่มีไฟล์หรือเล่นไม่ได้ ให้ข้ามไปเงียบๆ
+
+      // [เพิ่มใหม่] confetti: ปล่อย 2 รอบ
+      launchConfetti(70);
+      setTimeout(function () {
+        launchConfetti(50);
+      }, 2000);
+    });
+  </script>
+</body>
+</html>
