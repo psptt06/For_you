@@ -197,6 +197,31 @@
       100% { transform: translate(var(--drift), 110vh) rotate(720deg); }
     }
 
+    /* [เพิ่มใหม่ — ป๊อปอัพเตือนตอนเปิดหน้า] ใช้ .overlay + .popup เดิม แค่ปรับขนาดให้เล็กลง */
+    #intro .popup {
+      min-height: 0;                  /* ไม่ต้องสูงเท่าป๊อปอัพคำตอบ */
+      width: min(380px, 85vw);
+    }
+
+    #intro h1 {
+      font-size: 1.6rem;
+      margin-bottom: 16px;
+    }
+
+    #intro p {
+      color: #868e96;
+      font-size: 1.15rem;
+      margin: 0 0 28px 0;
+    }
+
+    /* ปุ่ม OK */
+    #okBtn {
+      flex: none;                     /* ไม่ยืดตามกฎ button ด้านบน */
+      background: #d6336c;
+      color: white;
+      padding: 12px 56px;
+    }
+
     /* คลาสสำหรับซ่อนของ (ต้องอยู่ท้ายสุด จะได้ชนะกฎอื่น) */
     .hidden {
       display: none;
@@ -230,6 +255,15 @@
     <div class="buttons">
       <button id="yes">ได้</button>
       <button id="no">ไม่ได้</button>
+    </div>
+  </div>
+
+  <!-- [เพิ่มใหม่ — ป๊อปอัพตอนเปิดหน้า] แจ้งเตือนก่อนเริ่ม กด OK แล้วเพลงเริ่มเล่น -->
+  <div class="overlay" id="intro">
+    <div class="container popup">
+      <h1>เตือนก่อนนะ ⚠️</h1>
+      <p>ไม่สามารถเปลี่ยนคำตอบได้นะ</p>
+      <button id="okBtn">OK</button>
     </div>
   </div>
 
@@ -343,6 +377,15 @@
     // ---- ขั้น 3: กด "ได้" ----
     const questionBox = document.getElementById('question');
     const answerBox = document.getElementById('answer');
+
+    // [เพิ่มใหม่] กด OK ที่ป๊อปอัพแรก: ปิดป๊อปอัพ แล้วเริ่มเล่นเพลง
+    // (เล่นได้เพราะเกิดจากการกดของผู้ใช้ เบราว์เซอร์จึงอนุญาต)
+    const introBox = document.getElementById('intro');
+    document.getElementById('okBtn').addEventListener('click', function () {
+      introBox.classList.add('hidden');
+      bgm.volume = 0.5;
+      bgm.play().catch(function () {});
+    });
 
     yesBtn.addEventListener('click', function () {
       // questionBox.classList.add('hidden');   // เอา // หน้าบรรทัดนี้ออก ถ้าอยากให้การ์ดคำถามหายไปเลย
